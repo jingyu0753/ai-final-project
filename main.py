@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import os
 
 import config
 
@@ -96,6 +97,26 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 내보내기(남김, 경로):
+    """분류별 합계 · 건수 · 최댓값을 한 표로 묶어 CSV 파일로 저장한다."""
+    합계 = 분류별로_묶기(남김, "합계")
+    건수 = 분류별로_묶기(남김, "건수")
+    최대 = 분류별로_묶기(남김, "최댓값")
+
+    폴더 = os.path.dirname(경로)
+    if 폴더:
+        os.makedirs(폴더, exist_ok=True)
+
+    # utf-8-sig : 엑셀 · Numbers 에서 열어도 한글이 깨지지 않게 한다
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰기 = csv.writer(f)
+        쓰기.writerow(["분류", "합계", "건수", "최댓값"])
+        for 분류 in sorted(합계, key=lambda k: -합계[k]):
+            쓰기.writerow([분류, 합계[분류], 건수[분류], 최대[분류]])
+
+    return len(합계)
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -110,6 +131,11 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    저장경로 = 설정.get("내보낼파일", "결과/분류별_요약.csv")
+    줄수 = 내보내기(남김, 저장경로)
+    print()
+    print("결과 저장: %s (분류 %d개)" % (저장경로, 줄수))
 
 
 if __name__ == "__main__":
